@@ -4,7 +4,7 @@ A small, disposable project used to test the Multi-AI Control Center end to end:
 
 Nothing here is production code, and nothing here holds secrets. Feel free to break it.
 
-- `src/streak.js`: habit streak calculations (`currentStreak`, `longestStreak`, `weeklyStreak`: consecutive weeks with at least N check-in days, default 3, weeks start on Monday; `localDate`: the user's local YYYY-MM-DD for an instant and IANA zone; `streakSummary`: current, longest and weekly streak in one call)
+- `src/streak.js`: habit streak calculations (`currentStreak`, `longestStreak`, `weeklyStreak`: consecutive weeks with at least N check-in days, default 3, weeks start on Monday; `localDate`: the user's local YYYY-MM-DD for an instant and IANA zone; `streakSummary`: current, longest and weekly streak in one call; `daysToBeatBest`: check-in days still needed, counting today, to beat the longest streak, never below 1)
 - `src/format.js`: labels for streaks (`streakLabel`, `bestStreakLabel`, `weeklyStreakLabel`, `summaryLabel`: one short line for a home screen)
 - `npm test`: runs the tests with Node's built-in test runner (no dependencies)
 
@@ -12,7 +12,7 @@ Nothing here is production code, and nothing here holds secrets. Feel free to br
 
 ```js
 import { streakLabel, bestStreakLabel, weeklyStreakLabel, summaryLabel, milestoneLabel } from "./src/format.js";
-import { streakSummary } from "./src/streak.js";
+import { streakSummary, daysToBeatBest } from "./src/streak.js";
 
 streakLabel(3);       // "3-day streak"
 bestStreakLabel(12);  // "Best streak: 12 days"
@@ -25,6 +25,9 @@ summaryLabel(summary); // "3-day streak · best 12 days · 2-week streak"
 milestoneLabel(5);   // "2 days to your 7-day milestone"
 milestoneLabel(365); // "All milestones reached"
 // nextMilestone(days) from ./src/streak.js gives the number itself: 7, or null after 365.
+
+// Best streak 5, current streak 2 (alive from yesterday): 4 more check-in days, counting today, beat it.
+daysToBeatBest(["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-20", "2026-11-21"], "2026-11-22"); // 4
 ```
 
 ## Dates: the user's local date, frozen at check-in

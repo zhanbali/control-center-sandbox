@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { currentStreak, longestStreak, weeklyStreak, localDate, streakSummary } from "../src/streak.js";
+import { currentStreak, longestStreak, weeklyStreak, localDate, streakSummary, daysToBeatBest } from "../src/streak.js";
 
 test("counts consecutive days ending today", () => {
   assert.equal(currentStreak(["2026-11-20", "2026-11-21", "2026-11-22"], "2026-11-22"), 3);
@@ -279,5 +279,97 @@ test("nextMilestone returns null at and after 365", () => {
 test("nextMilestone rejects invalid input", () => {
   for (const bad of [-1, 1.5, NaN, Infinity, "3", null, undefined, {}]) {
     assert.throws(() => nextMilestone(bad), RangeError, String(bad));
+  }
+});
+
+/** Independent reference: ISO date n days after iso, via Date arithmetic (not the code under test). */
+function addDays(iso, n) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+const run = (start, n) => Array.from({ length: n }, (_, i) => addDays(start, i));
+
+test("daysToBeatBest with no check-ins is 1", () => {
+  assert.equal(daysToBeatBest([], "2026-11-22"), 1);
+});
+
+test("daysToBeatBest after a lapsed streak is longest + 1", () => {
+  assert.equal(daysToBeatBest(run("2026-11-01", 5), "2026-11-22"), 6);
+});
+
+test("daysToBeatBest when current is below longest", () => {
+  const checkIns = [...run("2026-11-01", 5), ...run("2026-11-20", 3)];
+  assert.equal(daysToBeatBest(checkIns, "2026-11-22"), 3);
+});
+
+test("daysToBeatBest is 1 when current equals longest, including when the current run is the best run", () => {
+  assert.equal(daysToBeatBest([...run("2026-11-01", 3), ...run("2026-11-18", 3)], "2026-11-20"), 1);
+  assert.equal(daysToBeatBest(run("2026-11-18", 5), "2026-11-22"), 1);
+});
+
+test("daysToBeatBest counts a streak alive from yesterday as current", () => {
+  // current 3 (to yesterday), best 5: needs 3 days counting today
+  const checkIns = [...run("2026-11-01", 5), ...run("2026-11-19", 3)];
+  assert.equal(daysToBeatBest(checkIns, "2026-11-22"), 3);
+});
+
+test("daysToBeatBest matches longestStreak - currentStreak + 1", () => {
+  const checkIns = [...run("2026-11-01", 4), "2026-11-10", ...run("2026-11-20", 2)];
+  assert.equal(daysToBeatBest(checkIns, "2026-11-22"), longestStreak(checkIns) - currentStreak(checkIns, "2026-11-22") + 1);
+  assert.equal(daysToBeatBest(checkIns, "2026-11-22"), 3);
+});
+
+test("daysToBeatBest rejects a non-array with TypeError", () => {
+  for (const bad of [null, undefined, "2026-11-22", {}, 5]) {
+    assert.throws(() => daysToBeatBest(bad, "2026-11-22"), (e) => e instanceof TypeError && /must be an array/.test(e.message), String(bad));
+  }
+});
+
+test("daysToBeatBest rejects bad dates with RangeError naming the value", () => {
+  assert.throws(() => daysToBeatBest(["2026-13-01"], "2026-11-22"), (e) => e instanceof RangeError && e.message.includes("2026-13-01"));
+  assert.throws(() => daysToBeatBest(["2026-02-30"], "2026-11-22"), (e) => e instanceof RangeError && e.message.includes("2026-02-30"));
+  assert.throws(() => daysToBeatBest(["2026-11-22", "bad"], "2026-11-22"), (e) => e instanceof RangeError && e.message.includes("bad"));
+  assert.throws(() => daysToBeatBest([], "2026-02-30"), (e) => e instanceof RangeError && e.message.includes("2026-02-30"));
+  assert.throws(() => daysToBeatBest([], "nope"), (e) => e instanceof RangeError && e.message.includes("nope"));
+  assert.throws(() => daysToBeatBest(["2025-02-29"], "2026-11-22"), RangeError);
+  assert.throws(() => daysToBeatBest([], undefined), RangeError);
+});
+
+test("daysToBeatBest across month, year and leap-day boundaries", () => {
+  // best 5 across a year end, lapsed
+  assert.equal(daysToBeatBest(run("2025-12-29", 5), "2026-03-01"), 6);
+  // current 2 across a month end (Oct 31, Nov 1), best 4 earlier: needs 3
+  assert.equal(daysToBeatBest([...run("2026-09-01", 4), "2026-10-31", "2026-11-01"], "2026-11-01"), 3);
+  // leap day 2024: run 28 Feb..2 Mar is 4 days, current through today 2 Mar
+  assert.equal(daysToBeatBest(run("2024-02-28", 4), "2024-03-02"), 1);
+  // current is 29 Feb + 1 Mar (alive from yesterday), best 5 earlier
+  assert.equal(daysToBeatBest([...run("2024-02-01", 5), "2024-02-29", "2024-03-01"], "2024-03-02"), 4);
+  // 2025 has no leap day: 28 Feb then 1 Mar are consecutive
+  assert.equal(daysToBeatBest([...run("2025-01-01", 3), "2025-02-28", "2025-03-01"], "2025-03-01"), 2);
+});
+
+test("daysToBeatBest: that many consecutive check-ins from today beat the old best, one fewer does not", () => {
+  const todays = ["2026-11-22", "2024-03-02", "2026-01-02", "2025-03-01"];
+  const histories = [
+    [], run("2026-11-01", 5), [...run("2026-11-01", 5), ...run("2026-11-20", 3)], run("2026-11-18", 5),
+    [...run("2024-02-25", 3), "2024-02-29"], run("2025-12-29", 4), [...run("2026-10-01", 6), "2026-11-21"],
+    ["2026-11-22"], ["2026-11-21", "2026-11-22"],
+  ];
+  for (const today of todays) {
+    for (const h of histories) {
+      if (h.some((d) => d > today)) continue; // longestStreak counts future check-ins; currentStreak does not
+      const best = longestStreak(h);
+      const n = daysToBeatBest(h, today);
+      assert.ok(Number.isInteger(n) && n >= 1, `n=${n}`);
+      const alreadyToday = h.includes(today);
+      // days after today needed when today is already checked in; counting today otherwise
+      const start = alreadyToday ? addDays(today, 1) : today;
+      const add = run(start, n);
+      const last = add[add.length - 1];
+      assert.ok(currentStreak([...h, ...add], last) > best, `beats best: today=${today} h=${h}`);
+      const fewer = run(start, n - 1);
+      if (fewer.length) assert.ok(currentStreak([...h, ...fewer], fewer[fewer.length - 1]) <= best, `one fewer does not: today=${today}`);
+    }
   }
 });

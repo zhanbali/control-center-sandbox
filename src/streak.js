@@ -157,6 +157,21 @@ export function streakSummary(checkIns, today) {
   };
 }
 
+/**
+ * How many more check-in days, counting today, the user needs for their current streak to be strictly longer than their longest streak.
+ * Delegates to currentStreak and longestStreak, so streak rules and validation match streakSummary.
+ * If today is already checked in, today is part of the current streak, so the count is days after today.
+ * @param {string[]} checkIns ISO dates (YYYY-MM-DD), any order, duplicates allowed
+ * @param {string} today ISO date
+ * @returns {number} days needed, always at least 1
+ * @throws {RangeError} if today or any check-in is not a real YYYY-MM-DD date
+ * @throws {TypeError} if checkIns is not an array
+ */
+export function daysToBeatBest(checkIns, today) {
+  if (!Array.isArray(checkIns)) throw new TypeError("checkIns must be an array of YYYY-MM-DD strings");
+  return longestStreak(checkIns) - currentStreak(checkIns, today) + 1;
+}
+
 const MILESTONES = [3, 7, 14, 30, 60, 100, 365];
 
 /**
