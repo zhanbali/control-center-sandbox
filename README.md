@@ -4,19 +4,20 @@ A small, disposable project used to test the Multi-AI Control Center end to end:
 
 Nothing here is production code, and nothing here holds secrets. Feel free to break it.
 
-- `src/streak.js`: habit streak calculations (`currentStreak`, `longestStreak`, `weeklyStreak`: consecutive weeks with at least N check-in days, default 3, weeks start on Monday; `localDate`: the user's local YYYY-MM-DD for an instant and IANA zone; `streakSummary`: current, longest and weekly streak in one call)
-- `src/format.js`: labels for streaks (`streakLabel`, `bestStreakLabel`, `weeklyStreakLabel`, `summaryLabel`: one short line for a home screen)
+- `src/streak.js`: habit streak calculations (`currentStreak`, `longestStreak`, `weeklyStreak`: consecutive weeks with at least N check-in days, default 3, weeks start on Monday; `localDate`: the user's local YYYY-MM-DD for an instant and IANA zone; `streakSummary`: current, longest and weekly streak in one call; `nextMilestone`: the next of 3, 7, 14, 30, 60, 100 or 365 days above a streak length, `null` after 365)
+- `src/format.js`: labels for streaks (`streakLabel`, `bestStreakLabel`, `weeklyStreakLabel`, `summaryLabel`: one short line for a home screen, `milestoneLabel`: days left to the next milestone, e.g. "2 days to your 7-day milestone", or "All milestones reached")
 - `npm test`: runs the tests with Node's built-in test runner (no dependencies)
 
 ## Usage
 
 ```js
-import { streakLabel, bestStreakLabel, weeklyStreakLabel, summaryLabel } from "./src/format.js";
+import { streakLabel, bestStreakLabel, weeklyStreakLabel, summaryLabel, milestoneLabel } from "./src/format.js";
 import { streakSummary } from "./src/streak.js";
 
 streakLabel(3);       // "3-day streak"
 bestStreakLabel(12);  // "Best streak: 12 days"
 weeklyStreakLabel(4); // "4-week streak"
+milestoneLabel(5);    // "2 days to your 7-day milestone"
 
 const summary = streakSummary(checkIns, today); // { current: 3, longest: 12, weekly: 2 }
 summaryLabel(summary); // "3-day streak · best 12 days · 2-week streak"

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { currentStreak, longestStreak, weeklyStreak, localDate, streakSummary } from "../src/streak.js";
+import { currentStreak, longestStreak, weeklyStreak, localDate, streakSummary, nextMilestone } from "../src/streak.js";
 
 test("counts consecutive days ending today", () => {
   assert.equal(currentStreak(["2026-11-20", "2026-11-21", "2026-11-22"], "2026-11-22"), 3);
@@ -261,4 +261,18 @@ test("streakSummary rejects bad input, even with no check-ins", () => {
   assert.throws(() => streakSummary(["2026-11-22", "bad"], "2026-11-22"), RangeError);
   assert.throws(() => streakSummary(null, "2026-11-22"), TypeError);
   assert.throws(() => streakSummary("2026-11-22", "2026-11-22"), TypeError);
+});
+
+test("nextMilestone gives the next milestone strictly above days, for every day around each milestone", () => {
+  const table = [
+    [0, 3], [1, 3], [2, 3], [3, 7], [4, 7], [6, 7], [7, 14], [13, 14], [14, 30], [29, 30],
+    [30, 60], [59, 60], [60, 100], [99, 100], [100, 365], [364, 365], [365, null], [366, null], [10000, null],
+  ];
+  for (const [days, expected] of table) assert.equal(nextMilestone(days), expected, `days=${days}`);
+});
+
+test("nextMilestone rejects invalid days", () => {
+  for (const bad of [-1, 1.5, NaN, Infinity, "3", null, undefined]) {
+    assert.throws(() => nextMilestone(bad), RangeError, String(bad));
+  }
 });

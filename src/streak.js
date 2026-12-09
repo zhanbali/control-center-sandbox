@@ -156,3 +156,17 @@ export function streakSummary(checkIns, today) {
     weekly: weeklyStreak(checkIns, today),
   };
 }
+
+const MILESTONES = [3, 7, 14, 30, 60, 100, 365];
+
+/**
+ * The next streak milestone strictly above `days`, from 3, 7, 14, 30, 60, 100 and 365.
+ * A streak exactly on a milestone looks to the next one (nextMilestone(7) is 14).
+ * @param {number} days Non-negative integer streak length.
+ * @returns {number|null} The milestone, or null once days has reached 365.
+ * @throws {RangeError} If days is not a non-negative integer.
+ */
+export function nextMilestone(days) {
+  if (!Number.isInteger(days) || days < 0) throw new RangeError("days must be a non-negative integer");
+  return MILESTONES.find((m) => m > days) ?? null;
+}

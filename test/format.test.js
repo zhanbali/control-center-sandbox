@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { streakLabel, bestStreakLabel, weeklyStreakLabel, summaryLabel } from "../src/format.js";
+import { streakLabel, bestStreakLabel, weeklyStreakLabel, summaryLabel, milestoneLabel } from "../src/format.js";
 
 test("labels streaks", () => {
   assert.equal(streakLabel(0), "No streak yet");
@@ -61,4 +61,27 @@ test("summaryLabel rejects invalid input", () => {
   assert.throws(() => summaryLabel({ current: 1, longest: "1", weekly: 0 }), RangeError);
   assert.throws(() => summaryLabel({ current: 1, longest: 1, weekly: -2 }), RangeError);
   assert.throws(() => summaryLabel({ current: 1, longest: 1, weekly: undefined }), RangeError);
+});
+
+test("milestoneLabel counts the days to the next milestone", () => {
+  const table = [
+    [0, "3 days to your 3-day milestone"],
+    [2, "1 day to your 3-day milestone"],
+    [3, "4 days to your 7-day milestone"],
+    [5, "2 days to your 7-day milestone"],
+    [6, "1 day to your 7-day milestone"],
+    [13, "1 day to your 14-day milestone"],
+    [99, "1 day to your 100-day milestone"],
+    [100, "265 days to your 365-day milestone"],
+    [364, "1 day to your 365-day milestone"],
+    [365, "All milestones reached"],
+    [1000, "All milestones reached"],
+  ];
+  for (const [days, expected] of table) assert.equal(milestoneLabel(days), expected, `days=${days}`);
+});
+
+test("milestoneLabel rejects invalid days", () => {
+  for (const bad of [-1, 1.5, NaN, "3", null, undefined]) {
+    assert.throws(() => milestoneLabel(bad), RangeError, String(bad));
+  }
 });
