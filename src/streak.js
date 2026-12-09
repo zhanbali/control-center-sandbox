@@ -99,3 +99,35 @@ export function weeklyStreak(checkIns, today, { minDays = 3, weekStartsOn = 1 } 
   }
   return streak;
 }
+
+/**
+ * The calendar date (YYYY-MM-DD) that an instant falls on in an IANA time zone.
+ * Use this to build check-in dates: it is the user's local date at the moment
+ * of check-in. Never use `toISOString().slice(0, 10)`, which gives the UTC date.
+ * @param {Date | number} instant a valid Date, or epoch milliseconds (finite number)
+ * @param {string} timeZone IANA time zone name, e.g. "Europe/Paris"
+ * @returns {string} ISO calendar date, years 0001 to 9999
+ * @throws {RangeError} if instant is not a valid Date or finite number, if
+ *   timeZone is not a valid time zone name, or if the date is outside years 1 to 9999
+ */
+export function localDate(instant, timeZone) {
+  const ms = instant instanceof Date ? instant.getTime() : instant;
+  if (!Number.isFinite(ms)) {
+    throw new RangeError(`Invalid instant (expected a valid Date or epoch milliseconds): ${String(instant)}`);
+  }
+  if (typeof timeZone !== "string" || /^[+-]/.test(timeZone)) {
+    throw new RangeError(`Invalid time zone (expected an IANA name): ${String(timeZone)}`);
+  }
+  // Fixed offsets such as "+05:30" are rejected above: the contract is IANA names.
+  // Intl throws RangeError for names it does not know, for "", and for instants
+  // beyond the Date range (+-8.64e15 ms).
+  const parts = new Intl.DateTimeFormat("en-US-u-ca-gregory-nu-latn", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", era: "short",
+  }).formatToParts(ms);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  const year = Number(get("year"));
+  if (get("era") !== "AD" || year > 9999) {
+    throw new RangeError(`Date outside years 1 to 9999: ${String(instant)}`);
+  }
+  return `${String(year).padStart(4, "0")}-${get("month")}-${get("day")}`;
+}
