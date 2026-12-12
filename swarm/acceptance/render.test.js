@@ -50,7 +50,7 @@ test("plain sample: no script, link, source, url, import", () => {
 test("shows the facts", () => {
   const html = renderHtml(sample());
   const text = html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  for (const s of ["Proj", "2026", "America/Toronto", "Question one", "Exp A", "Exp B", "Ann", "Plain detail.", "Fixed figure.", "notes/a.md", "No. 1", "No. 3", "No. 4", "No. 5", "2026-11-03", "10:30", "Worked", "Recorded earlier", "No result recorded yet", "No. 5 has no result yet.", "a".repeat(64)]) assert.ok(text.includes(s), s);
+  for (const s of ["Proj", "2026", "America/Toronto", "Question one", "Exp A", "Exp B", "Ann", "Plain detail.", "Fixed figure.", "notes/a.md", "No. 1", "No. 3", "No. 4", "No. 5", "Tue 3 Nov", "10:30 UTC", "Worked", "Recorded earlier", "No result recorded yet", "No. 5 has no result yet.", "a".repeat(64)]) assert.ok(text.includes(s), s);
   assert.ok(html.includes("Line one\nLine two"), "newlines in detail are kept");
 });
 test("each outcome has its word in the main column; the other words are absent there", () => {
