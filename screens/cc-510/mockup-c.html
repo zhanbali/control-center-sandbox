@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aisle route planner for warehouse carts: November 2026</title>
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0}
+.detail{white-space:pre-wrap;overflow-wrap:anywhere}
+.ref,.hash{overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}
+.mk{display:inline-block;width:.72em;height:.72em;border-radius:50%;vertical-align:-.02em;margin-right:.35em;border:2px solid currentColor}
+.mk-worked{background:currentColor}
+.mk-failed{background:transparent}
+.mk-inconclusive{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+:root{--bg:#fbfaf6;--step:#eeede6;--ink:#1a2030;--mid:#545a68;--blue:#33558a;--blue-2:#b9c6da;--accent:#c4421f;
+--serif:Caladea,"Iowan Old Style",Palatino,Georgia,serif;--sans:Carlito,"Segoe UI",sans-serif;--mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+.page{max-width:1180px;margin:0 auto;padding:36px 48px 64px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap}
+.kicker{font:600 12px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mid);margin:0 0 6px}
+h1{font:600 30px/1.2 var(--serif);margin:0}
+.firm{color:var(--mid);margin:2px 0 0}
+.mo{font:600 15px/1.4 var(--sans);text-align:right;color:var(--mid)}.mo b{display:block;font:600 30px/1.1 var(--serif);color:var(--ink)}
+.ruler{margin:30px 0 8px;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));align-items:end;height:84px;padding:0 0 0;border-bottom:2px solid var(--ink);position:relative}
+.day{display:flex;flex-direction:column-reverse;align-items:center;gap:5px;height:100%;padding-bottom:8px;position:relative}
+.day::after{content:"";position:absolute;bottom:-2px;left:50%;width:1px;height:6px;background:var(--mid)}
+.day.wk::after{height:12px;width:2px;background:var(--ink)}
+.dot{width:16px;height:16px;border:2px solid var(--blue);border-radius:50%;background:var(--bg)}
+.dot.u{border-radius:3px;background:var(--blue)}
+.dot.e{border-radius:3px}
+.dot.worked{background:var(--blue)}.dot.inconclusive{background:linear-gradient(90deg,var(--blue) 50%,var(--bg) 50%)}
+.dot.c{transform:rotate(45deg) scale(.8);border-radius:2px;border-color:var(--ink);background:var(--ink)}
+.dot.open{border-style:dashed;border-color:var(--accent)}
+.dnum{position:absolute;bottom:-28px;font:12px/1 var(--mono);color:var(--mid)}
+.scale{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));height:28px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin:6px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mid)}
+.legend li{display:flex;align-items:center;gap:8px}.legend .dot{width:13px;height:13px}
+.legend .dot.c{width:12px;height:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:56px;margin-top:40px}
+.week h2{font:600 13px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mid);margin:0 0 4px;padding:8px 0;border-bottom:1px solid var(--blue-2)}
+.week{margin:0 0 28px}
+.entry{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;padding:14px 0}
+.dd{font:600 30px/1 var(--serif);text-align:right}.dd small{display:block;font:12px/1.4 var(--mono);color:var(--mid);margin-top:4px}
+.k{font:600 12px/1.3 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin:0 0 4px}
+.t{font-weight:600;font-size:18px;line-height:1.35;margin:0 0 4px}
+.detail{margin:0;max-width:64ch}
+.meta{font:13px/1.45 var(--mono);color:var(--mid);margin:6px 0 0}
+.refs{margin:6px 0 0;font:13px/1.5 var(--mono);color:var(--mid)}.refs .lab{font-weight:700;margin-right:4px}
+.gap{color:var(--accent);font-weight:600;margin:6px 0 0}
+aside{font-size:15px}
+aside h2{font:600 12px/1.3 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mid);margin:0 0 8px}
+aside section{padding:16px 18px;background:var(--step);border-radius:8px;margin:0 0 16px}
+aside p{margin:0}
+.earlier-list{margin:0;padding:0;list-style:none}.earlier-list li{margin:0 0 8px}
+.hash{font:12px/1.5 var(--mono);color:var(--mid);margin-top:4px!important}
+.counts{font-variant-numeric:tabular-nums;line-height:1.8}
+.notice{margin:24px 0 0;padding-top:16px;border-top:1px solid var(--blue-2);font-size:14px;color:var(--mid);max-width:76ch}
+@media (max-width:820px){
+ .page{padding:22px 16px 48px}
+ h1{font-size:24px}.mo{text-align:left}.mo b{font-size:24px}
+ .ruler{height:70px;margin-top:22px}
+ .dot{width:10px;height:10px;border-width:2px}
+ .dnum{font-size:10px}.day:not(.wk) .dnum{display:none}
+ .cols{grid-template-columns:1fr;gap:8px;margin-top:28px}
+ aside{order:-1}
+ .entry{grid-template-columns:44px minmax(0,1fr);gap:12px}
+ .dd{font-size:24px}
+}
+@media print{body{background:#fff}.page{padding:0}aside section{background:#f4f4f4}.entry{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main class="page">
+<div class="top"><div><p class="kicker">Evidence log · monthly packet</p><h1>Aisle route planner for warehouse carts</h1><p class="firm">Fernhill Robotics (made-up sample firm)</p></div>
+<p class="mo"><b>November 2026</b>Days in America/Toronto</p></div>
+<div class="ruler" role="img" aria-label="Entries by day in November 2026: 8 entries on 8 days, from 3 to 26 November."><div class="day wk"><span class="dnum num">1</span></div><div class="day"><span class="dnum num">2</span></div><div class="day" aria-label="3 November: No. 3 result"><span class="dnum num">3</span><span class="dot failed" title=""></span></div><div class="day"><span class="dnum num">4</span></div><div class="day"><span class="dnum num">5</span></div><div class="day" aria-label="6 November: No. 4 experiment"><span class="dnum num">6</span><span class="dot e" title=""></span></div><div class="day"><span class="dnum num">7</span></div><div class="day wk"><span class="dnum num">8</span></div><div class="day"><span class="dnum num">9</span></div><div class="day"><span class="dnum num">10</span></div><div class="day"><span class="dnum num">11</span></div><div class="day" aria-label="12 November: No. 5 uncertainty"><span class="dnum num">12</span><span class="dot u" title=""></span></div><div class="day"><span class="dnum num">13</span></div><div class="day" aria-label="14 November: No. 6 experiment"><span class="dnum num">14</span><span class="dot e" title=""></span></div><div class="day wk"><span class="dnum num">15</span></div><div class="day"><span class="dnum num">16</span></div><div class="day" aria-label="17 November: No. 7 result"><span class="dnum num">17</span><span class="dot worked" title=""></span></div><div class="day"><span class="dnum num">18</span></div><div class="day"><span class="dnum num">19</span></div><div class="day" aria-label="20 November: No. 8 result"><span class="dnum num">20</span><span class="dot inconclusive" title=""></span></div><div class="day"><span class="dnum num">21</span></div><div class="day wk"><span class="dnum num">22</span></div><div class="day"><span class="dnum num">23</span></div><div class="day" aria-label="24 November: No. 9 correction"><span class="dnum num">24</span><span class="dot c" title=""></span></div><div class="day"><span class="dnum num">25</span></div><div class="day" aria-label="26 November: No. 10 experiment"><span class="dnum num">26</span><span class="dot e open" title=""></span></div><div class="day"><span class="dnum num">27</span></div><div class="day"><span class="dnum num">28</span></div><div class="day wk"><span class="dnum num">29</span></div><div class="day"><span class="dnum num">30</span></div></div>
+<div class="scale" aria-hidden="true"></div>
+<ul class="legend"><li><span class="dot u"></span>Uncertainty</li><li><span class="dot e"></span>Experiment</li><li><span class="dot worked"></span>Worked</li><li><span class="dot inconclusive"></span>Inconclusive</li><li><span class="dot failed"></span>Failed</li><li><span class="dot c"></span>Correction</li><li><span class="dot e open"></span>No result yet</li></ul>
+<div class="cols">
+<div><section class="week"><h2>Week of 2 November</h2><div class="entry"><p class="dd num">3<small>Tue</small></p><div><p class="k"><span class="mk mk-failed" aria-hidden="true"></span>Result · Failed</p><p class="detail">p95 = 140 ms at 40 carts. Cache invalidation costs more than the search it saves when blocks move every few seconds.</p><p class="meta num">No. 3 · 16:12 UTC · Marc Okafor · Result of No. 2: Hierarchical grid with cached corridors</p><p class="refs"><span class="lab">Refs</span> <span class="ref">bench/hier-40.csv</span> <span class="sep">·</span> <span class="ref">commit 4e1a9c2</span></p></div></div><div class="entry"><p class="dd num">6<small>Fri</small></p><div><p class="k">Experiment</p><p class="t">Incremental D* Lite per cart</p><p class="detail">Keep each cart&#x27;s search tree and repair it when an aisle changes, instead of searching again from scratch.</p><p class="meta num">No. 4 · 15:30 UTC · Priya Nair · Tests No. 1: Can replanning stay under 50 ms with 40 or more carts sharing narrow aisles?</p></div></div></section><section class="week"><h2>Week of 9 November</h2><div class="entry"><p class="dd num">12<small>Thu</small></p><div><p class="k">Uncertainty</p><p class="t">Can a stalled cart be detected from wheel-encoder noise alone, without a camera?</p><p class="detail">A cart that stalls on a dropped label keeps reporting motion for 6 to 9 s. Detection is needed in under 2 s, with no added hardware.</p><p class="meta num">No. 5 · 13:00 UTC · Lena Sato</p></div></div><div class="entry"><p class="dd num">14<small>Sat</small></p><div><p class="k">Experiment</p><p class="t">Band-energy threshold on the encoder signal</p><p class="detail">Watch the 40-80 Hz band; flag a stall when its energy stays below a learned floor for 300 ms.</p><p class="meta num">No. 6 · 20:15 UTC · Lena Sato · Tests No. 5: Can a stalled cart be detected from wheel-encoder noise alone, without a camera?</p></div></div></section><section class="week"><h2>Week of 16 November</h2><div class="entry"><p class="dd num">17<small>Tue</small></p><div><p class="k"><span class="mk mk-worked" aria-hidden="true"></span>Result · Worked</p><p class="detail">p95 = 38 ms at 48 carts over a 2-hour replay of the 9 Nov shift log.</p><p class="meta num">No. 7 · 22:48 UTC · Priya Nair · Result of No. 4: Incremental D* Lite per cart</p><p class="refs"><span class="lab">Refs</span> <span class="ref">bench/dstar-48.csv</span> <span class="sep">·</span> <span class="ref">https://example.invalid/runs/221</span></p></div></div><div class="entry"><p class="dd num">20<small>Fri</small></p><div><p class="k"><span class="mk mk-inconclusive" aria-hidden="true"></span>Result · Inconclusive</p><p class="detail">Detected in &lt; 2 s on 7 of 12 staged stalls. Vibration from the conveyor masks the signal near bay C.</p><p class="meta num">No. 8 · 19:05 UTC · Lena Sato · Result of No. 6: Band-energy threshold on the encoder signal</p></div></div></section><section class="week"><h2>Week of 23 November</h2><div class="entry"><p class="dd num">24<small>Tue</small></p><div><p class="k">Correction</p><p class="detail">Re-run with debug logging off and a cold cache: p95 = 41 ms, not 38 ms. Still under 50 ms. The first figure used a warm cache.</p><p class="meta num">No. 9 · 15:20 UTC · Priya Nair · Corrects No. 7: the worked result of No. 4</p></div></div><div class="entry"><p class="dd num">26<small>Thu</small></p><div><p class="k">Experiment</p><p class="t">Fuse encoder &amp; motor-current readings</p><p class="detail">A stall should show rising current &amp; falling band energy together; flag only when both agree for 200 ms.</p><p class="meta num">No. 10 · 21:02 UTC · Lena Sato · Tests No. 5: Can a stalled cart be detected from wheel-encoder noise alone, without a camera?</p><p class="gap">Open: no result recorded yet</p></div></div></section></div>
+<aside>
+<section><h2>This month</h2><p class="counts">1 uncertainty · 3 experiments<br>3 results · 1 correction</p></section>
+<section><h2>Recorded earlier, still in play</h2><ul class="earlier-list">
+<li><b>No. 1</b> · 28 Oct · Uncertainty: Can replanning stay under 50 ms with 40 or more carts sharing narrow aisles?</li>
+<li><b>No. 2</b> · 30 Oct · Experiment: Hierarchical grid with cached corridors</li></ul></section>
+<section><h2>Chain</h2><p class="num">10 entries; newest No. 10</p><p class="hash">222c661a129af3504f7cb24f0a8acb884d616c91938ec36c9e5d167537a9426b</p></section>
+</aside>
+</div>
+<p class="notice">This is a record of work, kept as it happened. It gives no opinion on whether the work is eligible for any tax credit, and it files nothing. Changing or removing an earlier entry is detected; removing the newest entries is not, unless an earlier packet was kept.</p>
+</main>
+</body>
+</html>

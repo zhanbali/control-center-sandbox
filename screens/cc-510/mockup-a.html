@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aisle route planner for warehouse carts: November 2026</title>
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0}
+.detail{white-space:pre-wrap;overflow-wrap:anywhere}
+.ref,.hash{overflow-wrap:anywhere}
+.num{font-variant-numeric:tabular-nums}
+.mk{display:inline-block;width:.72em;height:.72em;border-radius:50%;vertical-align:-.02em;margin-right:.35em;border:2px solid currentColor}
+.mk-worked{background:currentColor}
+.mk-failed{background:transparent}
+.mk-inconclusive{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+:root{--paper:#f5f0e6;--paper-2:#ece4d4;--ink:#24211c;--mid:#5f584c;--rule:#d6cbb5;--accent:#a3361a;
+--serif:"Bitstream Charter",Charter,"Iowan Old Style",Georgia,serif;--mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+body{background:var(--paper);color:var(--ink);font:16px/1.55 var(--serif)}
+.page{max-width:1120px;margin:0 auto;padding:40px 56px 64px}
+.kicker{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mid);margin:0}
+h1{font-weight:700;font-size:56px;line-height:1.02;letter-spacing:-.02em;margin:10px 0 6px}
+.proj{font-size:22px;line-height:1.3;margin:0}
+.firm,.zone{color:var(--mid);margin:2px 0 0;font-size:15px}
+.tally{display:flex;flex-wrap:wrap;gap:6px 28px;margin:28px 0 0;padding:14px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule);font-size:15px}
+.tally b{font:700 22px/1 var(--mono);margin-right:6px}
+.reg{width:100%;border-collapse:collapse;margin-top:8px}
+.reg th{font:600 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mid);text-align:left;padding:14px 12px 8px 0;border-bottom:1px solid var(--ink)}
+.reg td{vertical-align:top;padding:16px 16px 18px 0;border-bottom:1px solid var(--rule)}
+.reg td.no{width:76px;font:700 26px/1 var(--mono);position:relative}
+.reg td.no .link{display:block;width:12px;height:22px;border:2px solid var(--rule);border-radius:7px;margin:10px 0 0 6px}
+.reg tr:last-child td.no .link{display:none}
+.reg td.when{width:150px;font:14px/1.45 var(--mono);color:var(--mid)}
+.reg td.when b{display:block;color:var(--ink);font-weight:600}
+.reg td.kind{width:140px;font-size:15px}
+.reg td.who{width:120px;font-size:14px;color:var(--mid)}
+.t{font-weight:700;margin:0 0 4px;font-size:17px;line-height:1.35}
+.detail{margin:0;max-width:62ch}
+.about{margin:6px 0 0;font-size:14px;color:var(--mid)}
+.refs{margin:6px 0 0;font:13px/1.5 var(--mono);color:var(--mid)}.refs .lab{font-weight:700;margin-right:4px}
+.earlier td{background:var(--paper-2)}
+.earlier td.no{color:var(--mid)}
+.tag{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:5px 8px;border-radius:3px;background:var(--paper);color:var(--mid);margin-top:8px}
+.open{margin:36px 0 0}
+.open h2,.chain h2{font:600 12px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mid);margin:0 0 8px}
+.open p{margin:0;font-size:17px}.open .dot{color:var(--accent);font-weight:700}
+.gapmark{color:var(--accent);font-weight:700}
+.chain{margin:28px 0 0}.chain p{margin:0}.hash{font:13px/1.5 var(--mono);color:var(--mid)}
+.notice{margin:36px 0 0;padding-top:16px;border-top:2px solid var(--ink);font-size:14px;color:var(--mid);max-width:72ch}
+@media (max-width:720px){
+ .page{padding:24px 16px 48px}
+ h1{font-size:40px}.proj{font-size:19px}
+ .tally{gap:4px 18px}
+ .reg thead{position:absolute;left:-9999px}
+ .reg,.reg tbody,.reg tr,.reg td{display:block;width:auto}
+ .reg tr{display:grid;grid-template-columns:52px 1fr;column-gap:10px;padding:16px 0;border-bottom:1px solid var(--rule)}
+ .reg td{border:0;padding:0}
+ .reg td.no{grid-row:1/span 4;font-size:22px}
+ .reg td.when,.reg td.kind,.reg td.who{width:auto;font-size:14px}
+ .reg td.when b{display:inline;margin-right:6px}
+ .reg td.who{order:5}
+ .earlier{background:var(--paper-2)}
+ .earlier td{background:transparent}
+}
+@media print{body{background:#fff}.page{padding:0;max-width:none}.earlier td,.earlier{background:#f2f2f2}.reg tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main class="page">
+<header>
+<p class="kicker">Evidence log · monthly packet</p>
+<h1>November 2026</h1>
+<p class="proj">Aisle route planner for warehouse carts</p>
+<p class="firm">Fernhill Robotics (made-up sample firm)</p>
+<p class="zone">Dates in America/Toronto; each time also in UTC.</p>
+</header>
+<p class="tally num"><span><b>8</b>entries this month</span><span><b>1</b>uncertainty</span><span><b>3</b>experiments</span><span><b>3</b>results</span><span><b>1</b>correction</span></p>
+<table class="reg">
+<thead><tr><th scope="col">No.</th><th scope="col">When</th><th scope="col">Kind</th><th scope="col">Entry</th><th scope="col">By</th></tr></thead>
+<tbody>
+<tr class="earlier"><td class="no num">1</td><td class="when num"><b>Wed 28 Oct</b>14:05 UTC</td><td class="kind">Uncertainty</td><td><p class="t">Can replanning stay under 50 ms with 40 or more carts sharing narrow aisles?</p><p class="detail">The current planner recomputes every cart&#x27;s path when any aisle is blocked. At 40 carts its p95 replanning time is 310 ms, so carts stop and wait.
+No published method we found handles shared narrow aisles with p95 &lt; 50 ms on our controller (4-core ARM, 2 GB).</p><p class="refs"><span class="lab">Refs</span> <span class="ref">notes/2026-10-28-baseline.md</span></p><span class="tag">Recorded earlier · October</span></td><td class="who">Priya Nair</td></tr>
+<tr class="earlier"><td class="no num">2</td><td class="when num"><b>Fri 30 Oct</b>18:40 UTC</td><td class="kind">Experiment</td><td><p class="t">Hierarchical grid with cached corridors</p><p class="detail">Split the floor into 6 m cells, cache corridor paths, and replan only the cells a block touches.</p><p class="about">Tests No. 1: Can replanning stay under 50 ms with 40 or more carts sharing narrow aisles?</p><span class="tag">Recorded earlier · October</span></td><td class="who">Marc Okafor</td></tr>
+<tr><td class="no num">3</td><td class="when num"><b>Tue 3 Nov</b>16:12 UTC</td><td class="kind">Result<br><span class="mk mk-failed" aria-hidden="true"></span>Failed</td><td><p class="detail">p95 = 140 ms at 40 carts. Cache invalidation costs more than the search it saves when blocks move every few seconds.</p><p class="about">Result of No. 2: Hierarchical grid with cached corridors</p><p class="refs"><span class="lab">Refs</span> <span class="ref">bench/hier-40.csv</span> <span class="sep">·</span> <span class="ref">commit 4e1a9c2</span></p></td><td class="who">Marc Okafor</td></tr>
+<tr><td class="no num">4</td><td class="when num"><b>Fri 6 Nov</b>15:30 UTC</td><td class="kind">Experiment</td><td><p class="t">Incremental D* Lite per cart</p><p class="detail">Keep each cart&#x27;s search tree and repair it when an aisle changes, instead of searching again from scratch.</p><p class="about">Tests No. 1: Can replanning stay under 50 ms with 40 or more carts sharing narrow aisles?</p></td><td class="who">Priya Nair</td></tr>
+<tr><td class="no num">5</td><td class="when num"><b>Thu 12 Nov</b>13:00 UTC</td><td class="kind">Uncertainty</td><td><p class="t">Can a stalled cart be detected from wheel-encoder noise alone, without a camera?</p><p class="detail">A cart that stalls on a dropped label keeps reporting motion for 6 to 9 s. Detection is needed in under 2 s, with no added hardware.</p></td><td class="who">Lena Sato</td></tr>
+<tr><td class="no num">6</td><td class="when num"><b>Sat 14 Nov</b>20:15 UTC</td><td class="kind">Experiment</td><td><p class="t">Band-energy threshold on the encoder signal</p><p class="detail">Watch the 40-80 Hz band; flag a stall when its energy stays below a learned floor for 300 ms.</p><p class="about">Tests No. 5: Can a stalled cart be detected from wheel-encoder noise alone, without a camera?</p></td><td class="who">Lena Sato</td></tr>
+<tr><td class="no num">7</td><td class="when num"><b>Tue 17 Nov</b>22:48 UTC</td><td class="kind">Result<br><span class="mk mk-worked" aria-hidden="true"></span>Worked</td><td><p class="detail">p95 = 38 ms at 48 carts over a 2-hour replay of the 9 Nov shift log.</p><p class="about">Result of No. 4: Incremental D* Lite per cart</p><p class="refs"><span class="lab">Refs</span> <span class="ref">bench/dstar-48.csv</span> <span class="sep">·</span> <span class="ref">https://example.invalid/runs/221</span></p></td><td class="who">Priya Nair</td></tr>
+<tr><td class="no num">8</td><td class="when num"><b>Fri 20 Nov</b>19:05 UTC</td><td class="kind">Result<br><span class="mk mk-inconclusive" aria-hidden="true"></span>Inconclusive</td><td><p class="detail">Detected in &lt; 2 s on 7 of 12 staged stalls. Vibration from the conveyor masks the signal near bay C.</p><p class="about">Result of No. 6: Band-energy threshold on the encoder signal</p></td><td class="who">Lena Sato</td></tr>
+<tr><td class="no num">9</td><td class="when num"><b>Tue 24 Nov</b>15:20 UTC</td><td class="kind">Correction</td><td><p class="detail">Re-run with debug logging off and a cold cache: p95 = 41 ms, not 38 ms. Still under 50 ms. The first figure used a warm cache.</p><p class="about">Corrects No. 7: the worked result of No. 4</p></td><td class="who">Priya Nair</td></tr>
+<tr><td class="no num">10</td><td class="when num"><b>Thu 26 Nov</b>21:02 UTC</td><td class="kind">Experiment</td><td><p class="t">Fuse encoder &amp; motor-current readings</p><p class="detail">A stall should show rising current &amp; falling band energy together; flag only when both agree for 200 ms.</p><p class="about">Tests No. 5: Can a stalled cart be detected from wheel-encoder noise alone, without a camera?</p><p class="about"><span class="gapmark">Open:</span> no result recorded yet</p></td><td class="who">Lena Sato</td></tr>
+</tbody>
+</table>
+<section class="open" aria-labelledby="open-h"><h2 id="open-h">Still open at month end</h2>
+<p><span class="dot">No. 10</span>, the experiment “Fuse encoder &amp; motor-current readings”, has no result recorded yet.</p></section>
+<section class="chain" aria-labelledby="chain-h"><h2 id="chain-h">Chain</h2>
+<p class="num">10 entries in the whole log; the newest is No. 10.</p>
+<p class="hash">Fingerprint of No. 10: 222c661a129af3504f7cb24f0a8acb884d616c91938ec36c9e5d167537a9426b</p></section>
+<p class="notice">This is a record of work, kept as it happened. It gives no opinion on whether the work is eligible for any tax credit, and it files nothing. Changing or removing an earlier entry is detected; removing the newest entries is not, unless an earlier packet was kept.</p>
+</main>
+</body>
+</html>
