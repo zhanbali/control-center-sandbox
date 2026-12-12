@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+// SR&ED evidence log command line. See CONTRACTS.md section 6.
+// Exit codes: 0 ok, 1 integrity/unreadable/unparsable file, 2 usage or validation.
+import { parseArgs } from 'node:util';
+import fs from 'node:fs';
+import {
+  emptyLog, append, verify, serialize, parse, monthlyPacket, renderHtml,
+} from '../src/index.js';
+
+const USAGE = 'usage: sred-log <init|add|verify|export> --log FILE [flags]';
+
+/** An error that maps to an exit code and a one-line message. */
+class CliError extends Error {
+  /**
+   * @param {number} code exit code
+   * @param {string} message one-line message
+   */
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const LOG = { log: { type: 'string' } };
+/** Flags allowed for each command. */
+const OPTIONS = {
+  init: { ...LOG, project: { type: 'string' } },
+  add: {
+    ...LOG,
+    kind: { type: 'string' },
+    author: { type: 'string' },
+    title: { type: 'string' },
+    detail: { type: 'string' },
+    about: { type: 'string' },
+    outcome: { type: 'string' },
+    ref: { type: 'string', multiple: true },
+  },
+  verify: { ...LOG },
+  export: {
+    ...LOG,
+    month: { type: 'string' },
+    tz: { type: 'string' },
+    format: { type: 'string' },
+    out: { type: 'string' },
+  },
+};
+
+/**
+ * Collapse an error message to one plain line.
+ * @param {unknown} err
+ * @returns {string}
+ */
+function oneLine(err) {
+  const text = err instanceof Error ? err.message : String(err);
+  return text.replace(/\s+/g, ' ').trim() || 'error';
+}
+
+/**
+ * Parse the flags of one command; any problem is a usage error (2).
+ * @param {string} command
+ * @param {string[]} argv arguments after the command
+ * @returns {Record<string, any>}
+ */
+function readFlags(command, argv) {
+  try {
+    return parseArgs({
+      args: argv, options: OPTIONS[command], strict: true, allowPositionals: false,
+    }).values;
+  } catch (err) {
+    throw new CliError(2, oneLine(err));
+  }
+}
+
+/**
+ * Return a required string flag or fail with a usage error.
+ * @param {Record<string, any>} values
+ * @param {string} name
+ * @returns {string}
+ */
+function need(values, name) {
+  if (typeof values[name] !== 'string') throw new CliError(2, `missing --${name}`);
+  return values[name];
+}
+
+/**
+ * Read, parse and verify a log file. Any failure is exit 1.
+ * @param {string} file
+ * @returns {{ text: string, log: any, count: number }}
+ */
+function loadVerified(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    throw new CliError(1, `cannot read ${file}: ${err.code || oneLine(err)}`);
+  }
+  let log;
+  try {
+    log = parse(text);
+  } catch (err) {
+    throw new CliError(1, `cannot parse ${file}: ${oneLine(err)}`);
+  }
+  const result = verify(log);
+  if (!result.ok) throw new CliError(1, `broken at ${result.seq}: ${result.reason}`);
+  return { text, log, count: result.count };
+}
+
+/**
+ * Turn a TypeError or RangeError from the library into a validation error (2).
+ * @param {() => T} fn
+ * @returns {T}
+ * @template T
+ */
+function validating(fn) {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof TypeError || err instanceof RangeError) throw new CliError(2, oneLine(err));
+    throw err;
+  }
+}
+
+/**
+ * Build the entry input from the flags of `add`; only given flags are included.
+ * @param {Record<string, any>} v
+ * @returns {Record<string, unknown>}
+ */
+function entryFromFlags(v) {
+  const input = { kind: need(v, 'kind'), author: need(v, 'author'), detail: need(v, 'detail') };
+  if (v.title !== undefined) input.title = v.title;
+  if (v.outcome !== undefined) input.outcome = v.outcome;
+  if (v.about !== undefined) {
+    if (!/^[0-9]{1,15}$/.test(v.about)) throw new CliError(2, '--about must be a whole number');
+    input.about = Number(v.about);
+  }
+  if (v.ref !== undefined) input.refs = v.ref;
+  return input;
+}
+
+/**
+ * `init`: create a log file holding the header only.
+ * @param {string[]} argv
+ * @returns {string} stdout text
+ */
+function cmdInit(argv) {
+  const v = readFlags('init', argv);
+  const file = need(v, 'log');
+  const log = validating(() => emptyLog(need(v, 'project')));
+  try {
+    fs.writeFileSync(file, serialize(log), { flag: 'wx' });
+  } catch (err) {
+    if (err.code === 'EEXIST') throw new CliError(2, `${file} already exists`);
+    throw new CliError(2, `cannot write ${file}: ${err.code || oneLine(err)}`);
+  }
+  return '';
+}
+
+/**
+ * `add`: verify the whole file, then append only the new line.
+ * @param {string[]} argv
+ * @returns {string} stdout text
+ */
+function cmdAdd(argv) {
+  const v = readFlags('add', argv);
+  const file = need(v, 'log');
+  const input = entryFromFlags(v);
+  const { log, count } = loadVerified(file);
+  const next = validating(() => append(log, input, new Date().toISOString()));
+  const lines = serialize(next).split('\n');
+  const newLine = `${lines[lines.length - 2]}\n`;
+  try {
+    fs.appendFileSync(file, newLine);
+  } catch (err) {
+    throw new CliError(1, `cannot write ${file}: ${err.code || oneLine(err)}`);
+  }
+  return `${count + 1}\n`;
+}
+
+/**
+ * `verify`: print `ok <count>` or fail with exit 1.
+ * @param {string[]} argv
+ * @returns {string} stdout text
+ */
+function cmdVerify(argv) {
+  const v = readFlags('verify', argv);
+  return `ok ${loadVerified(need(v, 'log')).count}\n`;
+}
+
+/**
+ * `export`: verify, then write the packet as html or json.
+ * @param {string[]} argv
+ * @returns {string} stdout text (empty when --out is used)
+ */
+function cmdExport(argv) {
+  const v = readFlags('export', argv);
+  const file = need(v, 'log');
+  const month = need(v, 'month');
+  const tz = need(v, 'tz');
+  const format = need(v, 'format');
+  if (format !== 'html' && format !== 'json') throw new CliError(2, '--format must be html or json');
+  const { log } = loadVerified(file);
+  const packet = validating(() => monthlyPacket(log, month, tz));
+  const body = format === 'html'
+    ? validating(() => renderHtml(packet))
+    : JSON.stringify(packet, null, 2);
+  if (v.out === undefined) return body;
+  try {
+    fs.writeFileSync(v.out, body);
+  } catch (err) {
+    throw new CliError(2, `cannot write ${v.out}: ${err.code || oneLine(err)}`);
+  }
+  return '';
+}
+
+const COMMANDS = { init: cmdInit, add: cmdAdd, verify: cmdVerify, export: cmdExport };
+
+/**
+ * Run the command line and return the exit code.
+ * @param {string[]} argv arguments without node and script
+ * @returns {number}
+ */
+function main(argv) {
+  try {
+    const command = argv[0];
+    if (!Object.hasOwn(COMMANDS, command ?? '')) {
+      throw new CliError(2, command === undefined ? USAGE : `unknown command ${command}. ${USAGE}`);
+    }
+    process.stdout.write(COMMANDS[command](argv.slice(1)));
+    return 0;
+  } catch (err) {
+    process.stderr.write(`${oneLine(err)}\n`);
+    return err instanceof CliError ? err.code : 1;
+  }
+}
+
+process.exitCode = main(process.argv.slice(2));
