@@ -225,3 +225,37 @@ test('no flag can set the time of an entry', () => {
   const r = run('add', '--log', file, '--kind', 'correction', '--author', 'A', '--detail', 'x', '--about', '1', '--at', '2020-01-01T00:00:00.000Z');
   assert.equal(r.status, 2);
 });
+
+// Finding (PR #28, P1): `export --out` must never overwrite the evidence log, however the path is spelled.
+for (const how of ['same path', 'relative path with ./', 'symlink', 'hardlink', 'symlink to a symlink']) {
+  test(`export refuses --out that aliases the log (${how}) and leaves the log verifiable`, () => {
+    const { dir, file, run } = seeded();
+    const before = fs.readFileSync(file);
+    let out = file;
+    if (how === 'relative path with ./') out = path.join('.', '..', path.basename(dir), 'log.jsonl');
+    if (how === 'symlink') { out = path.join(dir, 'link.json'); fs.symlinkSync(file, out); }
+    if (how === 'hardlink') { out = path.join(dir, 'hard.json'); fs.linkSync(file, out); }
+    if (how === 'symlink to a symlink') {
+      fs.symlinkSync(file, path.join(dir, 'l1'));
+      out = path.join(dir, 'l2');
+      fs.symlinkSync(path.join(dir, 'l1'), out);
+    }
+    for (const format of ['json', 'html']) {
+      const r = run('export', '--log', file, '--month', '2026-12', '--tz', 'UTC', '--format', format, '--out', out);
+      assert.notEqual(r.status, 0, `${format}: must fail`);
+      assert.ok(oneLine(r.stderr), `${format}: one-line error`);
+      assert.deepEqual(fs.readFileSync(file), before, `${format}: log bytes unchanged`);
+      assert.match(run('verify', '--log', file).stdout, /^ok 3\n$/);
+    }
+  });
+}
+
+test('export --out to a different file still writes the packet and leaves the log alone', () => {
+  const { dir, file, run } = seeded();
+  const before = fs.readFileSync(file);
+  const out = path.join(dir, 'packet.json');
+  const r = run('export', '--log', file, '--month', new Date().toISOString().slice(0, 7), '--tz', 'UTC', '--format', 'json', '--out', out);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(JSON.parse(fs.readFileSync(out, 'utf8')));
+  assert.deepEqual(fs.readFileSync(file), before);
+});

@@ -187,6 +187,26 @@ function cmdVerify(argv) {
 }
 
 /**
+ * Fail (exit 2) when `out` is the same file as the log: same path, relative spelling, symlink or hardlink.
+ * Compares device and inode, so every spelling of one file is caught; a missing `out` cannot alias.
+ * @param {string} log
+ * @param {string} out
+ */
+function refuseAlias(log, out) {
+  let a;
+  let b;
+  try {
+    a = fs.statSync(log);
+    b = fs.statSync(out);
+  } catch {
+    return;
+  }
+  if (a.dev === b.dev && a.ino === b.ino) {
+    throw new CliError(2, `--out ${out} is the evidence log itself; choose another file`);
+  }
+}
+
+/**
  * `export`: verify, then write the packet as html or json.
  * @param {string[]} argv
  * @returns {string} stdout text (empty when --out is used)
@@ -204,6 +224,7 @@ function cmdExport(argv) {
     ? validating(() => renderHtml(packet))
     : JSON.stringify(packet, null, 2);
   if (v.out === undefined) return body;
+  refuseAlias(file, v.out);
   try {
     fs.writeFileSync(v.out, body);
   } catch (err) {
