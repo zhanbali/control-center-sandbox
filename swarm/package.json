@@ -1,0 +1,12 @@
+{
+  "name": "sred-evidence-log",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway burst: a tamper-evident evidence log for SR&ED work, with a monthly packet. Zero dependencies.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test test/*.test.js acceptance/*.test.js",
+    "demo": "node demo/build.mjs"
+  }
+}
