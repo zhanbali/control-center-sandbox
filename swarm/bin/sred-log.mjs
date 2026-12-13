@@ -155,8 +155,67 @@ function cmdInit(argv) {
   return '';
 }
 
+/** How long `add` waits for another `add` on the same log before giving up (ms). */
+const LOCK_WAIT_MS = 30000;
+
 /**
- * `add`: verify the whole file, then append only the new line.
+ * True when a process with this id exists (a signal 0 sends nothing).
+ * @param {number} pid
+ * @returns {boolean}
+ */
+function alive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err.code === 'EPERM';
+  }
+}
+
+/**
+ * Run `fn` while holding an exclusive lock on the log, so two `add` runs cannot both build on the same last entry.
+ * The lock is a file next to the real log (every spelling of the log shares it); it holds the owner's process id, and a
+ * lock whose owner has died is taken over. Waits up to LOCK_WAIT_MS, then fails with exit 1.
+ * @param {string} file the log path as given
+ * @param {() => T} fn
+ * @returns {T}
+ * @template T
+ */
+function withLock(file, fn) {
+  let real;
+  try {
+    real = fs.realpathSync(file);
+  } catch (err) {
+    throw new CliError(1, `cannot read ${file}: ${err.code || oneLine(err)}`);
+  }
+  const lock = `${real}.lock`;
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  let fd;
+  for (;;) {
+    try {
+      fd = fs.openSync(lock, 'wx');
+      fs.writeSync(fd, `${process.pid}\n`);
+      break;
+    } catch (err) {
+      if (fd !== undefined) { fs.closeSync(fd); fs.rmSync(lock, { force: true }); }
+      if (err.code !== 'EEXIST') throw new CliError(1, `cannot lock ${file}: ${err.code || oneLine(err)}`);
+    }
+    let owner = NaN;
+    try { owner = Number.parseInt(fs.readFileSync(lock, 'utf8'), 10); } catch { /* released meanwhile */ }
+    if (Number.isInteger(owner) && !alive(owner)) fs.rmSync(lock, { force: true });
+    if (Date.now() > deadline) throw new CliError(1, `${file} is busy: another add holds ${lock}`);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+  }
+  try {
+    return fn();
+  } finally {
+    fs.closeSync(fd);
+    fs.rmSync(lock, { force: true });
+  }
+}
+
+/**
+ * `add`: under the log's lock, verify the whole file, then append only the new line.
  * @param {string[]} argv
  * @returns {string} stdout text
  */
@@ -164,16 +223,18 @@ function cmdAdd(argv) {
   const v = readFlags('add', argv);
   const file = need(v, 'log');
   const input = entryFromFlags(v);
-  const { log, count } = loadVerified(file);
-  const next = validating(() => append(log, input, new Date().toISOString()));
-  const lines = serialize(next).split('\n');
-  const newLine = `${lines[lines.length - 2]}\n`;
-  try {
-    fs.appendFileSync(file, newLine);
-  } catch (err) {
-    throw new CliError(1, `cannot write ${file}: ${err.code || oneLine(err)}`);
-  }
-  return `${count + 1}\n`;
+  return withLock(file, () => {
+    const { log, count } = loadVerified(file);
+    const next = validating(() => append(log, input, new Date().toISOString()));
+    const lines = serialize(next).split('\n');
+    const newLine = `${lines[lines.length - 2]}\n`;
+    try {
+      fs.appendFileSync(file, newLine);
+    } catch (err) {
+      throw new CliError(1, `cannot write ${file}: ${err.code || oneLine(err)}`);
+    }
+    return `${count + 1}\n`;
+  });
 }
 
 /**

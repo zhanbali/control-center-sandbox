@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -258,4 +258,86 @@ test('export --out to a different file still writes the packet and leaves the lo
   assert.equal(r.status, 0, r.stderr);
   assert.ok(JSON.parse(fs.readFileSync(out, 'utf8')));
   assert.deepEqual(fs.readFileSync(file), before);
+});
+
+// Finding (PR #28, P1): two `add` processes on one log must not both build on the same last entry.
+/** Run the CLI without blocking, so several runs overlap. Resolves { status, stdout, stderr }. */
+function runAsync(cwd, args) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [BIN, ...args], { cwd });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+/** A valid log of `n` uncertainties written straight to disk, so verifying it takes long enough for runs to overlap. */
+async function bigLog(n) {
+  const { emptyLog, append, serialize } = await import('../src/index.js');
+  let log = emptyLog('Demo');
+  const start = Date.parse('2020-01-01T00:00:00.000Z');
+  for (let i = 0; i < n; i++) {
+    log = append(log, { kind: 'uncertainty', author: 'Ana', title: `U${i}`, detail: 'd' }, new Date(start + i * 1000).toISOString());
+  }
+  const t = setup();
+  fs.writeFileSync(t.file, serialize(log));
+  return t;
+}
+
+for (const how of ['one path', 'a path and a symlink to it']) {
+  test(`concurrent adds on one log (${how}) all succeed, each gets its own seq, and the log still verifies`, async () => {
+    const N = 6;
+    const base = 2000;
+    const { dir, file } = await bigLog(base);
+    const link = path.join(dir, 'alias.jsonl');
+    fs.symlinkSync(file, link);
+    const runs = [];
+    for (let i = 0; i < N; i++) {
+      const target = how === 'one path' || i % 2 === 0 ? file : link;
+      runs.push(runAsync(dir, ['add', '--log', target, '--kind', 'uncertainty', '--author', `W${i}`, '--title', `T${i}`, '--detail', 'x']));
+    }
+    const results = await Promise.all(runs);
+    for (const r of results) assert.equal(r.status, 0, `an add failed: ${r.stderr}`);
+    const seqs = results.map((r) => Number(r.stdout.trim())).sort((a, b) => a - b);
+    assert.deepEqual(seqs, Array.from({ length: N }, (_, i) => base + 1 + i), 'each add prints its own seq');
+    const v = runAsync(dir, ['verify', '--log', file]);
+    const verified = await v;
+    assert.equal(verified.status, 0, `log must verify: ${verified.stderr}`);
+    assert.equal(verified.stdout, `ok ${base + N}\n`);
+    assert.equal(fs.readdirSync(dir).filter((f) => f.endsWith('.lock')).length, 0, 'no lock is left behind');
+  });
+}
+
+test('a failed add (validation) releases the log for the next add', async () => {
+  const { dir, file } = await bigLog(5);
+  const bad = await runAsync(dir, ['add', '--log', file, '--kind', 'nope', '--author', 'A', '--detail', 'x']);
+  assert.equal(bad.status, 2);
+  const good = await runAsync(dir, ['add', '--log', file, '--kind', 'uncertainty', '--author', 'A', '--title', 'T', '--detail', 'x']);
+  assert.equal(good.status, 0);
+  assert.equal(good.stdout, '6\n');
+});
+
+test('an add waits while a live process holds the log, then goes ahead when it is released', async () => {
+  const { dir, file } = await bigLog(3);
+  const lock = `${fs.realpathSync(file)}.lock`;
+  fs.writeFileSync(lock, `${process.pid}\n`); // this test process is alive and holds the log
+  const before = fs.readFileSync(file);
+  const pending = runAsync(dir, ['add', '--log', file, '--kind', 'uncertainty', '--author', 'A', '--title', 'T', '--detail', 'x']);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.deepEqual(fs.readFileSync(file), before, 'nothing is written while the log is held');
+  fs.rmSync(lock);
+  const r = await pending;
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, '4\n');
+});
+
+test('a lock left by a process that has died does not block the log for ever', async () => {
+  const { dir, file } = await bigLog(3);
+  const dead = spawnSync(process.execPath, ['-e', '0']).pid; // a process id that has finished
+  fs.writeFileSync(`${fs.realpathSync(file)}.lock`, `${dead}\n`);
+  const r = await runAsync(dir, ['add', '--log', file, '--kind', 'uncertainty', '--author', 'A', '--title', 'T', '--detail', 'x']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, '4\n');
 });
