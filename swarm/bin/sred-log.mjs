@@ -174,7 +174,7 @@ function alive(pid) {
 
 /**
  * Run `fn` while holding an exclusive lock on the log, so two `add` runs cannot both build on the same last entry.
- * The lock is a file next to the real log (every spelling of the log shares it); it holds the owner's process id, and a
+ * The lock is a file next to the real log (every path or symlink to it shares it; a log with several hard links is refused); it holds the owner's process id, and a
  * lock whose owner has died is taken over. Waits up to LOCK_WAIT_MS, then fails with exit 1.
  * @param {string} file the log path as given
  * @param {() => T} fn
@@ -188,6 +188,8 @@ function withLock(file, fn) {
   } catch (err) {
     throw new CliError(1, `cannot read ${file}: ${err.code || oneLine(err)}`);
   }
+  // A hardlink is a second name for the same file but would get its own lock file, so two adds could both build on one entry.
+  if (fs.statSync(real).nlink > 1) throw new CliError(1, `${file} has more than one hard link: use one name for the log (a symlink is fine)`);
   const lock = `${real}.lock`;
   const deadline = Date.now() + LOCK_WAIT_MS;
   let fd;

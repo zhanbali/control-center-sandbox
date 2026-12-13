@@ -310,6 +310,25 @@ for (const how of ['one path', 'a path and a symlink to it']) {
   });
 }
 
+// Finding (PR #28, P1): two names for one file (a hardlink) must not give two separate locks.
+test('concurrent adds through a hardlink never corrupt the log: each add either lands on its own seq or is refused', async () => {
+  const N = 6;
+  const base = 3000;
+  const { dir, file } = await bigLog(base);
+  const link = path.join(dir, 'hard.jsonl');
+  fs.linkSync(file, link);
+  const results = await Promise.all(Array.from({ length: N }, (_, i) =>
+    runAsync(dir, ['add', '--log', i % 2 === 0 ? file : link, '--kind', 'uncertainty', '--author', `W${i}`, '--title', `T${i}`, '--detail', 'x'])));
+  const landed = results.filter((r) => r.status === 0);
+  for (const r of results.filter((x) => x.status !== 0)) assert.equal(r.status, 1, `a refused add exits 1: ${r.stderr}`);
+  const seqs = landed.map((r) => Number(r.stdout.trim())).sort((a, b) => a - b);
+  assert.deepEqual(seqs, Array.from({ length: landed.length }, (_, i) => base + 1 + i), 'each add that succeeded printed its own seq');
+  const verified = await runAsync(dir, ['verify', '--log', file]);
+  assert.equal(verified.status, 0, `log must verify: ${verified.stderr}`);
+  assert.equal(verified.stdout, `ok ${base + landed.length}\n`, 'the log holds exactly the adds that reported success');
+  assert.equal(fs.readdirSync(dir).filter((f) => f.endsWith('.lock')).length, 0, 'no lock is left behind');
+});
+
 test('a failed add (validation) releases the log for the next add', async () => {
   const { dir, file } = await bigLog(5);
   const bad = await runAsync(dir, ['add', '--log', file, '--kind', 'nope', '--author', 'A', '--detail', 'x']);
